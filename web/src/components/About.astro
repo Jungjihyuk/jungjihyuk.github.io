@@ -1,6 +1,7 @@
 ---
 import { getEntry, render } from 'astro:content';
 import Base from '../layouts/Base.astro';
+import LangSwitch from './LangSwitch.astro';
 import { site } from '../data/site';
 interface Props { lang?: 'ko' | 'en' }
 const { lang = 'ko' } = Astro.props;
@@ -8,7 +9,6 @@ const t = {
   ko: { title: '소개', name: '정지혁', lead: site.description, file: 'index' },
   en: { title: 'About', name: 'Jihyeok Jeong', lead: 'A development blog by a lamplighter finding ways to apply AI to real work. It connects how things were made with what was learned along the way.', file: 'en' },
 }[lang];
-const langs = [['ko', '/about/', '한국어로 보기'], ['en', '/about/en/', 'View in English']];
 // 소개글 아래의 연락처. 왼쪽은 아이콘, 오른쪽은 주소.
 const contacts = [
   { name: 'Email', href: `mailto:${site.email}`, text: site.email, d: 'M4 4h16a2 2 0 0 1 2 2v.4l-10 6.200L2 6.400V6a2 2 0 0 1 2-2Zm-2 4.750V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8.750l-10 6.200Z' },
@@ -21,7 +21,7 @@ const { Content } = await render((await getEntry('about', t.file))!);
   <article>
     <div class="head">
       <h1>{t.name}</h1>
-      <nav class="lang" aria-label={lang === 'ko' ? '언어' : 'Language'}>{langs.map(([l, href, label]) => <a href={href} lang={l} hreflang={l} aria-label={label} aria-current={l === lang ? 'page' : undefined}>{l.toUpperCase()}</a>)}</nav>
+      <LangSwitch lang={lang} ko="/about/" en="/about/en/" />
     </div>
     <p class="lead">{t.lead.split(/(?<=\.) /).map((line) => <span>{line} </span>)}</p>
     <ul class="r contact">{contacts.map((c) => <li><a href={c.href} aria-label={`${c.name} ${c.text}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={c.d} /></svg>{c.text}</a></li>)}</ul>
@@ -32,9 +32,6 @@ const { Content } = await render((await getEntry('about', t.file))!);
   article{max-width:740px;margin-inline:auto;padding:52px 20px 0}
   h1{font-size:clamp(34px,4.6vw,56px)}
   .head{display:flex;align-items:center;justify-content:space-between;gap:16px}
-  .lang{display:flex;flex:none;background:var(--card);border-radius:12px;padding:4px}
-  .lang a{padding:7px 14px;border-radius:9px;font-size:15px;line-height:1.4}
-  .lang a[aria-current]{background:var(--fire);color:light-dark(#fff,#24130a);font-weight:600}
   .lead{font-size:19px;color:var(--dim);margin-top:16px}
   .contact{display:grid;justify-items:start;gap:4px;margin-top:24px}
   .contact a{display:flex;align-items:center;gap:12px;padding:5px 0;font-size:17px;overflow-wrap:anywhere}

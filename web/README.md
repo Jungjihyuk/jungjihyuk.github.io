@@ -32,6 +32,7 @@ slug: mcp-tool-calling
 | --- | --- |
 | 앱 소개, 앞으로 쓸 글, 걸어온 길의 사건 | `src/data/site.ts` |
 | 지식 지도의 주제 이름, 소개, 읽을 노트 폴더 | `src/data/topics.json` |
+| 글의 영어판 | 글과 같은 폴더에 `en.md`, `Archive` 의 글은 `<이름>.en.md` (`title`, `description`, `draft`). 있으면 글에 KO/EN 버튼이 생긴다 |
 | 소개 페이지 | 한국어 `../content/about/index.md`, 영어 `../content/about/en.md` |
 | 색, 머리말, 꼬리말 | `src/layouts/Base.astro` |
 | 첫 화면 / 글 목록 / 글 / 앱 | `src/pages/index.astro` / `posts/index.astro` / `[...path].astro` / `apps.astro` |

@@ -1,0 +1,15 @@
+---
+// 같은 내용의 한국어 · 영어 주소를 오가는 버튼. 누른 언어는 이 브라우저가 기억한다.
+interface Props { lang: 'ko' | 'en'; ko: string; en: string }
+const { lang, ko, en } = Astro.props;
+const langs = [['ko', ko, '한국어로 보기'], ['en', en, 'View in English']];
+---
+<nav class="lang" aria-label={lang === 'ko' ? '언어' : 'Language'}>{langs.map(([l, href, label]) => <a href={href} lang={l} hreflang={l} aria-label={label} aria-current={l === lang ? 'page' : undefined}>{l.toUpperCase()}</a>)}</nav>
+<style>
+  .lang{display:flex;flex:none;background:var(--card);border-radius:12px;padding:4px}
+  .lang a{padding:7px 14px;border-radius:9px;font-size:15px;line-height:1.4}
+  .lang a[aria-current]{background:var(--fire);color:light-dark(#fff,#24130a);font-weight:600}
+</style>
+<script>
+  document.querySelectorAll<HTMLAnchorElement>('.lang a').forEach((a) => a.addEventListener('click', () => { try { localStorage.setItem('lang', a.lang); } catch {} }));
+</script>
