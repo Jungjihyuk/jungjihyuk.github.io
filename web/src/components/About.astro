@@ -1,0 +1,48 @@
+---
+import { getEntry, render } from 'astro:content';
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+interface Props { lang?: 'ko' | 'en' }
+const { lang = 'ko' } = Astro.props;
+const t = {
+  ko: { title: '소개', name: '정지혁', lead: site.description, file: 'index' },
+  en: { title: 'About', name: 'Jihyeok Jeong', lead: 'A development blog by a lamplighter finding ways to apply AI to real work. It connects how things were made with what was learned along the way.', file: 'en' },
+}[lang];
+const langs = [['ko', '/about/', '한국어로 보기'], ['en', '/about/en/', 'View in English']];
+// 소개글 아래의 연락처. 왼쪽은 아이콘, 오른쪽은 주소.
+const contacts = [
+  { name: 'Email', href: `mailto:${site.email}`, text: site.email, d: 'M4 4h16a2 2 0 0 1 2 2v.4l-10 6.200L2 6.400V6a2 2 0 0 1 2-2Zm-2 4.750V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V8.750l-10 6.200Z' },
+  { name: 'GitHub', href: site.github, text: 'github.com/Jungjihyuk', d: 'M12 .297c-6.630 0-12 5.373-12 12 0 5.303 3.438 9.800 8.205 11.385.6.113.82-.258.82-.577 0-.285-.010-1.040-.015-2.040-3.338.724-4.042-1.610-4.042-1.610C4.422 18.070 3.633 17.700 3.633 17.700c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.070 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.760-1.605-2.665-.300-5.466-1.332-5.466-5.930 0-1.310.465-2.380 1.235-3.220-.135-.303-.540-1.523.105-3.176 0 0 1.005-.322 3.300 1.230.960-.267 1.980-.399 3-.405 1.020.006 2.040.138 3 .405 2.280-1.552 3.285-1.230 3.285-1.230.645 1.653.240 2.873.120 3.176.765.840 1.230 1.910 1.230 3.220 0 4.610-2.805 5.625-5.475 5.920.420.360.810 1.096.810 2.220 0 1.606-.015 2.896-.015 3.286 0 .315.210.690.825.570C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12' },
+  { name: 'LinkedIn', href: site.linkedin, text: 'linkedin.com/in/jihyeok278', d: 'M20.447 20.452h-3.554v-5.569c0-1.328-.027-3.037-1.852-3.037-1.853 0-2.136 1.445-2.136 2.939v5.667H9.351V9h3.414v1.561h.046c.477-.900 1.637-1.850 3.370-1.850 3.601 0 4.267 2.370 4.267 5.455v6.286ZM5.337 7.433a2.062 2.062 0 0 1-2.063-2.065 2.064 2.064 0 1 1 2.063 2.065Zm1.782 13.019H3.555V9h3.564v11.452ZM22.225 0H1.771C.792 0 0 .774 0 1.729v20.542C0 23.227.792 24 1.771 24h20.451C23.200 24 24 23.227 24 22.271V1.729C24 .774 23.200 0 22.222 0h.003Z' },
+];
+const { Content } = await render((await getEntry('about', t.file))!);
+---
+<Base title={t.title} description={t.lead} lang={lang} alternates={{ ko: '/about/', en: '/about/en/' }}>
+  <article>
+    <div class="head">
+      <h1>{t.name}</h1>
+      <nav class="lang" aria-label={lang === 'ko' ? '언어' : 'Language'}>{langs.map(([l, href, label]) => <a href={href} lang={l} hreflang={l} aria-label={label} aria-current={l === lang ? 'page' : undefined}>{l.toUpperCase()}</a>)}</nav>
+    </div>
+    <p class="lead">{t.lead.split(/(?<=\.) /).map((line) => <span>{line} </span>)}</p>
+    <ul class="r contact">{contacts.map((c) => <li><a href={c.href} aria-label={`${c.name} ${c.text}`}><svg viewBox="0 0 24 24" aria-hidden="true"><path d={c.d} /></svg>{c.text}</a></li>)}</ul>
+    <div class="prose"><Content /></div>
+  </article>
+</Base>
+<style>
+  article{max-width:740px;margin-inline:auto;padding:52px 20px 0}
+  h1{font-size:clamp(34px,4.6vw,56px)}
+  .head{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .lang{display:flex;flex:none;background:var(--card);border-radius:12px;padding:4px}
+  .lang a{padding:7px 14px;border-radius:9px;font-size:15px;line-height:1.4}
+  .lang a[aria-current]{background:var(--fire);color:light-dark(#fff,#24130a);font-weight:600}
+  .lead{font-size:19px;color:var(--dim);margin-top:16px}
+  .contact{display:grid;justify-items:start;gap:4px;margin-top:24px}
+  .contact a{display:flex;align-items:center;gap:12px;padding:5px 0;font-size:17px;overflow-wrap:anywhere}
+  .contact a:hover{color:var(--fire)}
+  .contact svg{width:21px;height:21px;flex:none;fill:currentColor}
+  .lead span{display:block} /* 한 문장에 한 줄 */
+  .prose{margin-top:20px}
+  .prose :global(p){white-space:pre-line}
+  .prose :global(h2){font-size:28px}
+  .prose :global(a){color:var(--fire);text-decoration:underline;text-underline-offset:4px}
+</style>

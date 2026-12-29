@@ -1,0 +1,42 @@
+name: 블로그 배포
+
+on:
+  push:
+    branches: [master]
+  schedule:
+    - cron: '17 3 * * *' # 매일 낮 12시 17분(한국 시간). 방문자 수를 새로 읽는다.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: 방문자 수 읽기
+        run: node web/scripts/visitors.mjs
+        env:
+          GA_PROPERTY: ${{ vars.GA_PROPERTY }}
+          GA_KEY: ${{ secrets.GA_KEY }}
+      - name: 사이트 만들기
+        uses: withastro/action@v6
+        with:
+          path: ./web
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5

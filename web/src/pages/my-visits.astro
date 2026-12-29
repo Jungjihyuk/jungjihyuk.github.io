@@ -1,0 +1,32 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="내 방문 빼기" description="이 브라우저의 방문을 통계에서 뺀다." hidden>
+  <div class="wrap">
+    <h1>내 방문 빼기</h1>
+    <p class="now" role="status">확인하는 중이다.</p>
+    <button type="button" hidden></button>
+    <p class="note">브라우저마다 따로 기억한다. PC와 휴대폰에서 한 번씩 누르고, 방문 기록을 지웠다면 다시 누른다.</p>
+  </div>
+</Base>
+<style>
+  .wrap{padding-block:80px}
+  h1{font-size:clamp(32px,4.6vw,52px)}
+  .now{margin-top:18px;font-size:20px}
+  button{margin-top:26px;border:0;border-radius:14px;padding:14px 26px;background:var(--fire);color:light-dark(#fff,#24130a);font-weight:600;cursor:pointer}
+  .note{margin-top:26px;color:var(--dim);max-width:34em}
+</style>
+<script>
+  const now = document.querySelector('.now')!, button = document.querySelector<HTMLButtonElement>('main button')!;
+  const show = () => {
+    const off = localStorage.getItem('skip-ga') === '1';
+    now.textContent = off ? '이 브라우저의 방문은 세지 않는다.' : '이 브라우저의 방문을 세고 있다.';
+    button.textContent = off ? '다시 세기' : '내 방문 빼기';
+    button.hidden = false;
+  };
+  button.addEventListener('click', () => {
+    if (localStorage.getItem('skip-ga') === '1') localStorage.removeItem('skip-ga'); else localStorage.setItem('skip-ga', '1');
+    show();
+  });
+  show();
+</script>

@@ -1,21 +1,6 @@
 # Created by https://www.toptal.com/developers/gitignore/api/hugo,visualstudiocode,macos,python,node
 # Edit at https://www.toptal.com/developers/gitignore?templates=hugo,visualstudiocode,macos,python,node
 
-### Hugo ###
-# Generated files by hugo
-/public/
-/resources/_gen/
-/assets/jsconfig.json
-hugo_stats.json
-
-# Executable may be added to repository
-hugo.exe
-hugo.darwin
-hugo.linux
-
-# Temporary lock file while building
-/.hugo_build.lock
-
 ### macOS ###
 # General
 .DS_Store
@@ -378,3 +363,10 @@ pyrightconfig.json
 .ionide
 
 # End of https://www.toptal.com/developers/gitignore/api/hugo,visualstudiocode,macos,python,node
+legacy-backup/
+
+# 배포할 때 만드는 방문자 수
+web/src/data/visitors.json
+
+# 공개하지 않는 문서
+/docs/

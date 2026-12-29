@@ -1,0 +1,95 @@
+---
+import Base from '../../layouts/Base.astro';
+import Cover from '../../components/Cover.astro';
+import TopicTree from '../../components/TopicTree.astro';
+import { getMap } from '../../data/map';
+const { posts, withPosts, topicOf, count } = await getMap();
+const cards = posts.map((p) => ({ p, t: topicOf(p) }));
+const text = (p: any) => [p.title, p.desc, ...p.tags].join(' ').toLowerCase();
+---
+<Base title="글" description="점등인이 공부하며 쓴 글. 주제별로 찾아볼 수 있다.">
+  <div class="wrap">
+    <aside><TopicTree topics={withPosts} /></aside>
+    <div class="body">
+      <header>
+        <h1>글</h1>
+        <nav aria-label="보기"><a href="/posts/" aria-current="page">글 {count.posts}</a><a href="/posts/map/">지식 지도</a></nav>
+      </header>
+      {withPosts.map((t) => <div class="about" data-for={t.id} hidden><p><b>{t.name}</b> {t.line}</p>{t.id !== 'etc' && <a class="lnk" href={`/posts/map/#${t.id}`}>이 주제의 지도 보기</a>}</div>)}
+      <ul class="r grid">
+        {cards.map(({ p, t }, i) => (
+          <li class:list={['item', { first: !i }]} data-topic={t.id} data-text={text(p)}>
+            <a href={p.url}>
+              <div class="pic"><Cover post={p} big={!i} /></div>
+              <div class="tx"><small>{t.name}{!i && <span class="new"> · 가장 최근 글</span>}</small><h2>{p.title}</h2><p>{p.desc}</p>{p.state === 'draft' && <small>초안</small>}</div>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="none" hidden>찾는 글이 없다. 다른 말로 찾아 본다.</p>
+    </div>
+  </div>
+</Base>
+<style>
+  .wrap{display:grid;grid-template-columns:270px minmax(0,1fr);gap:48px;padding-top:26px}
+  aside{position:sticky;top:20px;align-self:start;max-height:calc(100vh - 40px);overflow:auto;padding:4px 6px 80px 4px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+  h1{font-size:44px}
+  header nav{display:flex;background:var(--card);border-radius:14px;padding:4px}
+  header nav a{padding:10px 18px;border-radius:11px;line-height:1.4}
+  header nav a[aria-current]{background:var(--fire);color:light-dark(#fff,#24130a);font-weight:600}
+  small{color:var(--dim);font-size:14px}
+  .about{display:flex;align-items:center;justify-content:space-between;gap:4px 24px;flex-wrap:wrap;margin-top:18px;padding:12px 20px;background:var(--card);border-radius:14px}
+  .about b{margin-right:8px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:34px 26px;margin-top:24px}
+  .pic{aspect-ratio:16/9;border-radius:16px;overflow:hidden;box-shadow:inset 0 0 0 1px var(--line);position:relative}
+  .pic::after{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px var(--line)}
+  .tx{padding-top:12px}
+  h2{font-size:19px;margin:2px 0 4px;line-height:1.4}
+  .grid p{color:var(--dim);font-size:15px}
+  a:hover h2{color:var(--fire)}
+  .grid:not(.some) .first{grid-column:1/-1}
+  .grid:not(.some) .first a{display:grid;grid-template-columns:1.35fr 1fr;background:var(--card);border-radius:22px;overflow:hidden}
+  .grid:not(.some) .first .pic{border-radius:0;aspect-ratio:auto;min-height:255px}
+  .grid:not(.some) .first .pic :global(.cover){position:absolute;inset:0}
+  .grid:not(.some) .first .tx{padding:28px 26px;align-self:center}
+  .grid:not(.some) .first h2{font-size:clamp(22px,2.05vw,28px);line-height:1.32;margin:5px 0 7px}
+  .grid:not(.some) .first p{line-height:1.6}
+  .some .new{display:none}
+  [hidden]{display:none!important}
+  .none{padding-block:40px}
+  @media(max-width:900px){
+    .wrap{grid-template-columns:minmax(0,1fr);gap:22px}
+    aside{position:static;max-height:none;overflow:visible;padding:0}
+    .body{display:contents}header{order:-1}.grid,.about{margin-top:0}
+    aside :global(.tree>ul){display:flex;gap:8px;overflow-x:auto;margin-inline:calc(var(--g) * -1);padding-inline:var(--g)}
+    aside :global(.tree>ul>li){flex:none}
+    aside :global(details ul){display:none}
+    aside :global(summary){background:var(--card);padding:8px 16px;font-weight:500}
+    aside :global(li.now summary){background:var(--fire)!important;color:light-dark(#fff,#24130a)!important}
+    aside :global(li.now summary b){color:inherit}
+  }
+  @media(max-width:600px){
+    .grid:not(.some) .first a{grid-template-columns:minmax(0,1fr)}
+    .grid:not(.some) .first .pic{aspect-ratio:16/9;min-height:0}
+    .grid:not(.some) .first .tx{padding:20px}
+    .grid{grid-template-columns:minmax(0,1fr);gap:22px}
+    .item:not(.first) a,.some .first a{display:grid;grid-template-columns:128px minmax(0,1fr);gap:16px;align-items:center}
+    .item:not(.first) .tx,.some .first .tx{padding:0}
+    .item:not(.first) .pic,.some .first .pic{border-radius:12px}
+    h1{font-size:36px}h2{font-size:18px}
+  }
+</style>
+<script>
+  let topic = '', q = '';
+  const items = [...document.querySelectorAll<HTMLElement>('.item')], abouts = [...document.querySelectorAll<HTMLElement>('.about')];
+  const grid = document.querySelector('.grid')!, none = document.querySelector<HTMLElement>('.none')!;
+  const show = () => {
+    let n = 0;
+    for (const i of items) { i.hidden = !((!topic || i.dataset.topic === topic) && i.dataset.text!.replace(/[-\s]+/g, ' ').includes(q)); if (!i.hidden) n++; }
+    abouts.forEach((a) => { a.hidden = a.dataset.for !== topic; });
+    grid.classList.toggle('some', !!(topic || q)); none.hidden = n > 0;
+  };
+  document.addEventListener('pick-topic', (e) => { topic = (e as CustomEvent).detail; show(); });
+  document.addEventListener('find', (e) => { q = (e as CustomEvent).detail; show(); });
+</script>
