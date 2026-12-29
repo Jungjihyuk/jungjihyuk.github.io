@@ -1,0 +1,62 @@
+---
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import news from '../assets/hub-news.png';
+import timer from '../assets/pop-timer.png';
+import goal from '../assets/pop-goal.png';
+import journey from '../assets/hub-journey.png';
+import kanban from '../assets/Obsidian_Kanban_ko.png';
+import timeline from '../assets/Obsidian_Timeline_ko.png';
+import { apps, planned } from '../data/site';
+const shots: Record<string, any[]> = {
+  lantern: [[journey, '목표를 길 위의 깃발로 보는 여정 화면'], [news, '관심 키워드로 모은 뉴스 리포트']],
+  lanternspec: [[kanban, '작업 단계와 승인 대기를 보여 주는 칸반'], [timeline, '단계별 시간을 막대로 보는 타임라인']],
+  brainware: [[apps[2].icon, 'Brainware 아이콘']],
+};
+---
+<Base title="앱" description="Lantern, LanternSpec, Brainware. 점등인이 필요해서 만든 앱과 도구.">
+  <div class="wrap">
+    <h1>불편해서 직접 만든 것들</h1>
+    <p class="lead">집중을 지키는 앱, AI와 함께 만드는 과정을 남기는 도구, 배운 것이 내 것이 됐는지 되묻는 MCP. 셋 다 내가 필요해서 만들었다.</p>
+    {apps.map((a) => (
+      <section id={a.key} class={a.key}>
+        <div class="tx">
+          <h2>{a.name}</h2>
+          <p class="k">{a.kind} · {a.version} · {a.sinceLabel}부터</p>
+          <p class="line">{a.line}</p>
+          <p>{a.body}</p>
+          {a.command && <pre><code>{a.command}</code></pre>}
+          <p><a class="btn" href={a.link}>{a.linkText}</a></p>
+          {planned.some((p) => p.app === a.key) && <>
+            <h3>이 앱을 만들며 쓸 글</h3>
+            <ul class="r">{planned.filter((p) => p.app === a.key).map((p) => <li>{p.title}</li>)}</ul>
+          </>}
+        </div>
+        <div class="pics">
+          {shots[a.key].map(([s, alt]) => <figure><Image src={s} alt={alt} widths={[640, 1300]} sizes="(max-width:800px) 100vw, 60vw" /><figcaption>{alt}</figcaption></figure>)}
+          {a.key === 'lantern' && <div class="pops"><Image src={timer} alt="집중 타이머 팝오버" width={560} /><Image src={goal} alt="목표 팝오버" width={560} /></div>}
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>
+<style>
+  .wrap{padding-top:40px}
+  h1{font-size:clamp(34px,4.6vw,56px)}
+  .lead{font-size:18px;max-width:36em;margin-top:16px;color:var(--dim)}
+  section{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:52px;margin-top:72px;padding-top:44px;border-top:1px solid var(--line);scroll-margin-top:10px}
+  .tx{position:sticky;top:32px;align-self:start}
+  h2{font-size:40px}
+  .k{color:var(--dim)}
+  .line{font:500 21px/1.5 'Hahmlet Variable',serif;margin-block:18px 10px}
+  pre{overflow-x:auto;background:var(--card);padding:13px 16px;border-radius:10px;font-size:14px;margin:18px 0 0}
+  .btn{display:inline-block;background:var(--fire);color:light-dark(#fff,#24130a);font-weight:600;padding:11px 20px;border-radius:999px;margin-top:20px}
+  h3{font-size:18px;margin-top:34px}
+  li{padding-block:7px;color:var(--dim)}
+  figure+figure{margin-top:32px}
+  figure img{width:100%;border-radius:12px;box-shadow:0 10px 34px #4a240a30}
+  .brainware figure img{aspect-ratio:1.5;object-fit:cover}
+  figcaption{font-size:14px;color:var(--dim);margin-top:10px}
+  .pops{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:32px;background:var(--card);border-radius:20px;padding:32px clamp(16px,5vw,64px)}
+  @media(max-width:800px){section{grid-template-columns:1fr;gap:28px;margin-top:48px}.tx{position:static}.pops{gap:12px;padding:16px}}
+</style>

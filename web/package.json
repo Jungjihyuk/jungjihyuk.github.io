@@ -1,0 +1,17 @@
+{
+  "name": "jihyeok-blog",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "map": "node scripts/knowledge-graph.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/hahmlet": "^6.0.0",
+    "@fontsource-variable/jetbrains-mono": "^6.0.1",
+    "astro": "^7.5.3",
+    "pretendard": "^1.3.9"
+  }
+}

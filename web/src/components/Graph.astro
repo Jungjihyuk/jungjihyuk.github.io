@@ -1,0 +1,135 @@
+---
+// 움직이는 지식 지도. 끌어서 옮기고, 휠이나 두 손가락으로 키우고, 등을 누르면 이어진 것이 밝아진다.
+interface Props { nodes: any[]; links: number[][]; topics: { id: string; name: string }[] }
+const { nodes, links, topics } = Astro.props;
+const data = { nodes, links, topics: topics.map((t) => ({ id: t.id, name: t.name })) };
+---
+<know-graph data-graph={JSON.stringify(data)}>
+  <canvas tabindex="0" role="img" aria-label="지식 지도. 켜진 등은 글, 꺼진 등은 노트다. 같은 글은 옆의 목차에서도 열 수 있다."></canvas>
+  <div class="zoom"><button type="button" data-z="1.4" aria-label="키우기">+</button><button type="button" data-z=".71" aria-label="줄이기">−</button><button type="button" data-z="0">전체</button></div>
+  <div class="card" hidden aria-live="polite"></div>
+</know-graph>
+<style is:global>
+  know-graph{display:block;position:relative;background:radial-gradient(ellipse at 50% 45%,#26170d,#120b07 72%);color:#f8ebdb;overflow:hidden;height:100%}
+  know-graph canvas{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+  know-graph canvas:active{cursor:grabbing}
+  know-graph canvas:focus-visible{outline-offset:-4px}
+  know-graph .zoom{position:absolute;right:16px;top:16px;display:flex;gap:6px}
+  know-graph .zoom button{min-width:44px;height:44px;border:0;border-radius:12px;background:#3a2617;color:#f8ebdb;cursor:pointer;padding:0 13px;font-size:16px}
+  know-graph .zoom button:hover{background:#523620}
+  know-graph .card{position:absolute;left:20px;bottom:20px;width:min(380px,calc(100% - 40px));max-height:calc(100% - 96px);overflow:auto;background:#fff3e2;color:#2b1a0f;border-radius:18px;padding:20px 22px;box-shadow:0 12px 40px #0008}
+  know-graph .card[hidden]{display:none}
+  know-graph .card small{color:#76583f;font-size:14px}
+  know-graph .card h3{font:600 22px/1.35 'Hahmlet Variable',serif;margin:2px 30px 0 0}
+  know-graph .card p{margin-top:6px;font-size:15px}
+  know-graph .card .go{display:inline-block;background:#c2500a;color:#fff;font-weight:600;border-radius:999px;padding:9px 18px;margin-top:14px}
+  know-graph .card ul{list-style:none;padding:0;margin:14px 0 0;display:flex;flex-wrap:wrap;gap:6px}
+  know-graph .card li button{border:0;background:#f6dcbb;color:#2b1a0f;border-radius:10px;padding:7px 11px;font-size:14px;line-height:1.4;cursor:pointer;text-align:left}
+  know-graph .card li button.lit{background:#ffb86b;font-weight:600}
+  know-graph .card .x{position:absolute;right:8px;top:8px;width:44px;height:44px;border:0;background:none;font-size:22px;cursor:pointer;color:#76583f}
+</style>
+<script>
+  type N = { kind: string; topic: string; title: string; desc?: string; url?: string; x: number; y: number };
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  class KnowGraph extends HTMLElement {
+    nodes!: N[]; links!: number[][]; topics!: { id: string; name: string }[]; near!: Set<number>[];
+    cv!: HTMLCanvasElement; c!: CanvasRenderingContext2D; card!: HTMLElement; glow!: HTMLCanvasElement;
+    w = 0; h = 0; v = { x: 0, y: 0, k: 1 }; to: { x: number; y: number; k: number } | null = null; raf = 0;
+    topic = ''; pick = -1; hover = -1; match: Set<number> | null = null;
+    connectedCallback() {
+      Object.assign(this, JSON.parse(this.dataset.graph!));
+      this.near = this.nodes.map(() => new Set()); for (const [a, b] of this.links) { this.near[a].add(b); this.near[b].add(a); }
+      this.cv = this.querySelector('canvas')!; this.c = this.cv.getContext('2d')!; this.card = this.querySelector('.card')!;
+      const g = this.glow = document.createElement('canvas'); g.width = g.height = 128; const x = g.getContext('2d')!, r = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+      r.addColorStop(0, '#ffce86d0'); r.addColorStop(.3, '#ff9d4266'); r.addColorStop(1, '#ff9d4200'); x.fillStyle = r; x.fillRect(0, 0, 128, 128);
+      new ResizeObserver(() => { const d = devicePixelRatio || 1; const first = !this.w; this.w = this.clientWidth; this.h = this.clientHeight; if (first) { const f = Math.min(1.5, Math.max(.62, this.w / this.h / 1.42)); this.nodes.forEach((n) => { n.x *= f; }); } this.cv.width = this.w * d; this.cv.height = this.h * d; if (first || !this.topic && this.pick < 0) { this.v = this.fit(); this.to = null; } this.draw(); }).observe(this);
+      document.fonts.ready.then(() => this.draw());
+      this.querySelectorAll<HTMLButtonElement>('.zoom button').forEach((b) => b.addEventListener('click', () => { const z = +b.dataset.z!; if (z) this.go(this.zoomed(this.w / 2, this.h / 2, z)); else this.focusTopic(''); }));
+      const pts = new Map<number, { x: number; y: number }>(); let moved = 0, gap = 0;
+      const at = (e: MouseEvent) => { const o = this.cv.getBoundingClientRect(); return { x: e.clientX - o.x, y: e.clientY - o.y }; };
+      this.cv.addEventListener('pointerdown', (e) => { pts.set(e.pointerId, at(e)); moved = 0; gap = 0; if (e.pointerType === 'mouse') this.cv.setPointerCapture(e.pointerId); });
+      this.cv.addEventListener('pointermove', (e) => {
+        const p = at(e), q = pts.get(e.pointerId);
+        if (!q) { const i = this.hit(p.x, p.y, 14); if (i !== this.hover) { this.hover = i; this.cv.style.cursor = i < 0 ? '' : 'pointer'; this.draw(); } return; }
+        moved += Math.hypot(p.x - q.x, p.y - q.y); pts.set(e.pointerId, p); this.to = null;
+        if (pts.size === 2) { const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y); if (gap) this.v = this.zoomed((a.x + b.x) / 2, (a.y + b.y) / 2, d / gap); gap = d; }
+        else { this.v.x += p.x - q.x; this.v.y += p.y - q.y; }
+        this.draw();
+      });
+      const up = (e: PointerEvent) => { const had = pts.delete(e.pointerId); if (had && e.type === 'pointerup' && moved < 6) { const p = at(e); this.choose(this.hit(p.x, p.y, 22)); } };
+      this.cv.addEventListener('pointerup', up); this.cv.addEventListener('pointercancel', up);
+      this.cv.addEventListener('pointerleave', () => { this.hover = -1; this.draw(); });
+      // 페이지 스크롤을 막지 않도록 ⌘/Ctrl + 휠(트랙패드 두 손가락 벌리기)일 때만 키운다.
+      this.cv.addEventListener('wheel', (e) => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); const p = at(e); this.to = null; this.v = this.zoomed(p.x, p.y, Math.exp(-e.deltaY * .008)); this.draw(); }, { passive: false });
+      this.cv.addEventListener('keydown', (e) => { const s = { ArrowLeft: [60, 0], ArrowRight: [-60, 0], ArrowUp: [0, 60], ArrowDown: [0, -60] }[e.key]; if (s) { e.preventDefault(); this.v.x += s[0]; this.v.y += s[1]; this.draw(); } if (e.key === 'Escape') this.choose(-1); });
+      this.card.addEventListener('click', (e) => { const b = (e.target as Element).closest<HTMLElement>('[data-i]'); if (b) this.choose(+b.dataset.i!, true); });
+    }
+    fit(keep: (n: N) => boolean = () => true, max = 1.7) {
+      const s = this.nodes.filter(keep), xs = s.map((n) => n.x), ys = s.map((n) => n.y), pad = this.w < 600 ? 26 : 56;
+      const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+      const k = Math.min((this.w - pad * 2) / (x1 - x0), (this.h - pad * 2) / (y1 - y0), max);
+      return { k, x: this.w / 2 - (x0 + x1) / 2 * k, y: this.h / 2 - (y0 + y1) / 2 * k };
+    }
+    zoomed(x: number, y: number, z: number) { const v = this.v, k = Math.min(4, Math.max(.2, v.k * z)), r = k / v.k; return { k, x: x - (x - v.x) * r, y: y - (y - v.y) * r }; }
+    go(to: { x: number; y: number; k: number }) {
+      if (still.matches) { this.v = to; this.draw(); return; }
+      this.to = to; cancelAnimationFrame(this.raf);
+      const step = () => { if (!this.to) return; const v = this.v, t = this.to; for (const k of ['x', 'y', 'k'] as const) v[k] += (t[k] - v[k]) * .16; if (Math.abs(t.x - v.x) + Math.abs(t.y - v.y) < .6 && Math.abs(t.k - v.k) < .003) { this.v = { ...t }; this.to = null; } this.draw(); if (this.to) this.raf = requestAnimationFrame(step); };
+      this.raf = requestAnimationFrame(step);
+    }
+    size(n: N) { return (n.kind === 'topic' ? 9 : n.kind === 'post' ? 7 : 3.6) * Math.min(1.7, Math.max(.62, Math.sqrt(this.v.k))); }
+    hit(x: number, y: number, r: number) { let best = -1, d = r; this.nodes.forEach((n, i) => { const e = Math.hypot(n.x * this.v.k + this.v.x - x, n.y * this.v.k + this.v.y - y) - (n.kind === 'note' ? 0 : 4); if (e < d) { d = e; best = i; } }); return best; }
+    focusTopic(id: string) { this.topic = id; this.pick = -1; this.card.hidden = true; this.go(this.fit(id ? (n) => n.topic === id : undefined)); this.dispatchEvent(new CustomEvent('topic', { detail: id })); }
+    showPost(url: string) { const i = this.nodes.findIndex((n) => n.url === url); if (i >= 0) this.choose(i, true); }
+    search(q: string) { q = q.trim().toLowerCase(); this.match = q ? new Set(this.nodes.flatMap((n, i) => (n.title.toLowerCase().includes(q) ? [i] : []))) : null; this.draw(); return this.match?.size ?? -1; }
+    choose(i: number, move = false) {
+      const n = this.nodes[i];
+      if (n?.kind === 'topic') return this.focusTopic(n.topic);
+      this.pick = i; this.card.hidden = i < 0; this.card.replaceChildren();
+      if (n) {
+        const el = (t: string, s = '', c = '') => { const e = document.createElement(t); e.textContent = s; if (c) e.className = c; return e; };
+        const x = el('button', '×', 'x'); x.setAttribute('aria-label', '닫기'); x.dataset.i = '-1';
+        this.card.append(x, el('small', `${this.topics.find((t) => t.id === n.topic)!.name} · ${n.url ? '글' : '아직 노트'}`), el('h3', n.title));
+        if (n.desc) this.card.append(el('p', n.desc));
+        if (n.url) { const a = el('a', '글 읽기', 'go') as HTMLAnchorElement; a.href = n.url; this.card.append(a); }
+        const ul = el('ul'); const near = [...this.near[i]].filter((j) => this.nodes[j].kind !== 'topic').sort((a, b) => +!!this.nodes[b].url - +!!this.nodes[a].url);
+        for (const j of near.slice(0, 8)) { const li = el('li'), b = el('button', this.nodes[j].title, this.nodes[j].url ? 'lit' : ''); b.dataset.i = String(j); li.append(b); ul.append(li); }
+        if (near.length) this.card.append(ul);
+        if (move) { const k = Math.max(this.v.k, 1.5); this.go({ k, x: this.w * (this.w > 700 ? .58 : .5) - n.x * k, y: this.h * (this.w > 700 ? .45 : .25) - n.y * k }); }
+      }
+      this.draw();
+    }
+    draw() {
+      const { c, v, nodes: N } = this, d = devicePixelRatio || 1; if (!this.w) return;
+      c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, this.w, this.h);
+      const cur = this.hover >= 0 ? this.hover : this.pick, on = (i: number) => (cur >= 0 ? i === cur || this.near[cur].has(i) : this.match ? this.match.has(i) : !this.topic || N[i].topic === this.topic);
+      const X = (n: N) => n.x * v.k + v.x, Y = (n: N) => n.y * v.k + v.y;
+      for (const [a, b] of this.links) {
+        const hot = cur >= 0 && (a === cur || b === cur), dim = !hot && !(on(a) && on(b)), p = N[a], q = N[b], lit = p.kind !== 'note' && q.kind !== 'note';
+        c.strokeStyle = hot ? '#ffb45e' : dim ? '#5a402a40' : lit ? '#ff9d42a0' : '#a5794f66'; c.lineWidth = hot ? 1.8 : lit ? 1.5 : .8;
+        c.beginPath(); c.moveTo(X(p), Y(p)); c.lineTo(X(q), Y(q)); c.stroke();
+      }
+      const lab: [number, string, number, number, string, number][] = [];
+      N.forEach((n, i) => {
+        const x = X(n), y = Y(n), o = on(i), hot = i === cur || !!this.match?.has(i) && cur < 0, s = this.size(n) * (hot && n.kind === 'note' ? 1.3 : 1); if (x < -80 || y < -80 || x > this.w + 80 || y > this.h + 80) return;
+        c.globalAlpha = o ? 1 : .28;
+        if (n.kind !== 'note' || hot) { const g = s * (n.kind === 'topic' ? 8 : 6); c.drawImage(this.glow, x - g / 2, y - g / 2, g, g); }
+        c.beginPath(); c.arc(x, y, hot ? s * 1.35 : s, 0, 7);
+        c.fillStyle = n.kind === 'topic' ? '#ff9d42' : n.kind === 'post' ? '#fff3d6' : hot ? '#ffce86' : '#8a6a4b'; c.fill();
+        if (n.kind === 'post') { c.lineWidth = 2; c.strokeStyle = '#ff9d42'; c.stroke(); }
+        c.globalAlpha = 1;
+        if (n.kind === 'topic') lab.push([0, n.title, x, y - s - 9, o ? '#fff3e2' : '#fff3e280', this.w < 600 ? 14 : 19]);
+        else if (hot) lab.push([1, n.title, x, y - s - 9, '#fff', 15]);
+        else if (o && (cur >= 0 || (this.match && this.match.size < 40) || v.k > (n.kind === 'post' ? .95 : 1.55))) lab.push([n.kind === 'post' ? 2 : 3, n.title, x, y + s + 16, n.kind === 'post' ? '#ffe0b3' : '#c9a98a', 13]);
+      });
+      // 겹치는 이름은 덜 중요한 쪽을 숨긴다.
+      const used: number[][] = []; c.textAlign = 'center';
+      for (const [r, t, x, y, col, fs] of lab.sort((a, b) => a[0] - b[0])) {
+        const s = t.length > 24 && r > 1 ? t.slice(0, 23) + '…' : t; c.font = `${r === 0 ? 600 : r === 1 ? 600 : 500} ${fs}px ${r === 0 ? "'Hahmlet Variable',serif" : "'Pretendard Variable',sans-serif"}`;
+        const w = c.measureText(s).width / 2 + 5, b = [x - w, y - fs, x + w, y + 5]; if (used.some((u) => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1])) continue; used.push(b);
+        c.lineWidth = 4; c.strokeStyle = '#160d08d0'; c.lineJoin = 'round'; c.strokeText(s, x, y); c.fillStyle = col; c.fillText(s, x, y);
+      }
+    }
+  }
+  if (!customElements.get('know-graph')) customElements.define('know-graph', KnowGraph);
+</script>

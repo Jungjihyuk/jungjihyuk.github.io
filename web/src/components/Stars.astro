@@ -1,0 +1,36 @@
+---
+// 움직이지 않는 작은 지도. 글 표지와 주제 그림에 쓴다.
+interface Props { nodes: any[]; links: number[][]; box: number[]; at?: number; topic?: string; labels?: boolean; r?: number }
+const { nodes, links, box: [x, y, w, h], at = -1, topic, labels = false, r = 1 } = Astro.props;
+const see = (n: any) => (!topic || n.topic === topic) && n.x > x - 60 && n.x < x + w + 60 && n.y > y - 60 && n.y < y + h + 60;
+const show = nodes.map((n, i) => ({ ...n, i })).filter(see), ids = new Set(show.map((n) => n.i));
+const lines = links.filter(([a, b]) => ids.has(a) && ids.has(b));
+const deg = (i: number) => links.filter((l) => l.includes(i)).length;
+const named = labels ? show.filter((n) => n.kind === 'note').sort((a, b) => deg(b.i) - deg(a.i)) : [];
+const used: number[][] = show.filter((n) => n.kind !== 'note').map((n) => [n.x - 14, n.y - 14, n.x + 14, n.y + 14]);
+const words = [...show.filter((n) => labels && n.kind === 'post'), ...named].flatMap((n) => {
+  const t = n.title.length > 20 ? n.title.slice(0, 19) + '…' : n.title, half = t.length * 4.6 * r, cx = Math.min(x + w - half - 4, Math.max(x + half + 4, n.x)), cy = n.y + (n.kind === 'post' ? 23 : 17) * r;
+  const b = [cx - half, cy - 11 * r, cx + half, cy + 4];
+  if (b[3] > y + h || used.some((u) => b[0] < u[2] && b[2] > u[0] && b[1] < u[3] && b[3] > u[1])) return [];
+  used.push(b); return [{ t, cx, cy, post: n.kind === 'post' }];
+});
+---
+<svg class="stars" viewBox={`${x} ${y} ${w} ${h}`} preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  {lines.map(([a, b]) => <line x1={nodes[a].x} y1={nodes[a].y} x2={nodes[b].x} y2={nodes[b].y} class:list={{ hot: a === at || b === at }} />)}
+  {show.map((n) => <>
+    {(n.i === at || n.kind !== 'note') && <circle cx={n.x} cy={n.y} r={(n.i === at ? 26 : 13) * r} class="halo" />}
+    <circle cx={n.x} cy={n.y} r={(n.i === at ? 9 : n.kind === 'note' ? 3.4 : 6) * r} class:list={[n.kind, { at: n.i === at }]} />
+  </>)}
+  {words.map((t) => <text x={t.cx} y={t.cy} font-size={12.5 * r} class:list={{ lit: t.post }}>{t.t}</text>)}
+</svg>
+<style>
+  .stars{display:block;width:100%;height:100%;background:light-dark(#1b110a,#2a1b11)}
+  line{stroke:#a5794f;stroke-opacity:.42;stroke-width:1}
+  .hot{stroke:#ffb45e;stroke-opacity:1;stroke-width:1.8}
+  circle{fill:#8a6a4b}
+  .topic{fill:#ff9d42}.post{fill:#fff3d6;stroke:#ff9d42;stroke-width:2}
+  .halo{fill:#ff9d42;fill-opacity:.2;stroke:none}
+  .at{fill:#fff3d6;stroke:#ff9d42;stroke-width:3}
+  text{fill:#d6b797;text-anchor:middle;font-family:'Pretendard Variable',sans-serif;font-weight:500;paint-order:stroke;stroke:#1b110a;stroke-width:4px;stroke-linejoin:round}
+  .lit{fill:#ffe0b3;font-weight:600}
+</style>

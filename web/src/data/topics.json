@@ -1,0 +1,14 @@
+[
+  { "id": "agent",  "name": "AI 에이전트",      "at": [330, 210],  "line": "에이전트에게 일을 맡기는 방법과 도구를 다룬다.", "dirs": ["AI Agent Orchestration", "AI Engineering/AI tools"], "posts": [] },
+  { "id": "llm",    "name": "LLM · RAG",        "at": [760, 190],  "line": "모델을 고르고, 돌리고, 지식을 붙이는 과정을 다룬다.", "dirs": ["AI Engineering"], "posts": [] },
+  { "id": "ml",     "name": "딥러닝 · 머신러닝", "at": [1130, 170], "line": "모델이 어떻게 배우는지 밑바닥부터 살핀다.", "dirs": ["DeepLearning", "Machine Learning", "Fundamentals/Statistics"], "posts": ["AILecture_machineLearning", "AILecture_deeplearning", "nlp", "iris", "tensorflow", "deeplearning"] },
+  { "id": "data",   "name": "데이터",           "at": [1450, 330], "line": "모으고, 저장하고, 꺼내 쓰는 방법을 다룬다.", "dirs": ["Data Engineering", "Fundamentals/Database"], "posts": ["data-collection"] },
+  { "id": "algo",   "name": "자료구조 · 알고리즘", "at": [1390, 640], "line": "문제를 푸는 틀과 그 틀을 담는 그릇을 다룬다.", "dirs": ["Fundamentals/Software Engineering/Data Structures"], "posts": ["baekjoon-algorithm", "algorithm", "stack", "queue", "deque", "search_algorithm", "dynamic"] },
+  { "id": "python", "name": "Python",           "at": [1030, 500], "line": "문법에서 시작해 언어가 움직이는 방식까지 내려간다.", "dirs": ["Fundamentals/Programming Language/Python"], "posts": ["AILecture_python", "AILecture_numpy", "AILecture_pandas", "python-yield-send", "python-skills", "magic_method"] },
+  { "id": "lang",   "name": "언어와 컴파일러",   "at": [640, 520],  "line": "Swift, Rust와 언어를 만드는 이론을 다룬다.", "dirs": ["Fundamentals/Programming Language/Swift", "Fundamentals/Programming Language/Rust", "Fundamentals/Programming Language/Theory"], "posts": [] },
+  { "id": "web",    "name": "웹",               "at": [160, 530],  "line": "브라우저가 문서를 읽고 움직이는 방식을 다룬다.", "dirs": ["Web Front", "Fundamentals/Programming Language/Javascript", "Fundamentals/Network"], "posts": ["objectModel"] },
+  { "id": "os",     "name": "운영체제 · 컴퓨터", "at": [370, 770],  "line": "프로그램 아래에서 일어나는 일을 다룬다.", "dirs": ["Fundamentals/OS", "Fundamentals/Computer Architecture"], "posts": [] },
+  { "id": "design", "name": "소프트웨어 설계",   "at": [860, 800],  "line": "오래 고칠 수 있는 구조를 고민한다.", "dirs": ["Fundamentals/Software Engineering", "Software Architecture"], "posts": [] },
+  { "id": "oss",    "name": "협업 · 오픈소스",   "at": [1270, 850], "line": "함께 만들고 나눠 쓰는 규칙을 다룬다.", "dirs": ["Fundamentals/Github", "Fundamentals/Software Licenses"], "posts": ["git", "gitflow"] },
+  { "id": "career", "name": "커리어",           "at": [160, 880],  "line": "어떤 일을 할지 정하고 준비해 가는 과정을 다룬다.", "dirs": [], "posts": [] }
+]

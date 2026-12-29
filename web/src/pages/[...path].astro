@@ -1,0 +1,95 @@
+---
+import { render } from 'astro:content';
+import { Image } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import icon from '../assets/icon-lantern.png';
+import journey from '../assets/hub-journey.png';
+import { getPosts, getArchive } from '../data/posts';
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return [
+    ...posts.map((p, i) => ({ params: { path: p.path }, props: { p, more: [posts[i - 1], posts[i + 1]].filter(Boolean) } })),
+    ...(await getArchive()).map((p) => ({ params: { path: p.path }, props: { p, more: posts.slice(0, 2) } })),
+  ];
+}
+const { p, more } = Astro.props;
+const { Content } = await render(p.entry);
+---
+<Base title={p.title} description={p.desc || undefined} article>
+  <div class="read">
+  <div class="track" aria-hidden="true"><div class="rail"><svg viewBox="0 0 60 600" preserveAspectRatio="none"><path class="b" d="M30 0C70 60 -10 120 30 200S70 330 30 400S-6 530 30 600"/><path class="f" pathLength="1" d="M30 0C70 60 -10 120 30 200S70 330 30 400S-6 530 30 600"/></svg><Image src={icon} alt="" width={96} /></div></div>
+  <article>
+    <header>
+      <p class="k">{p.cat} · {p.full} · {p.min}분</p>
+      <h1>{p.title}</h1>
+      <p class="lead">{p.desc}</p>
+      {p.state === 'archive' && <p class="old">{p.year}년에 쓴 글이다. 지금과 다른 내용이 있을 수 있어 글 목록에서는 뺐다.</p>}
+      {p.state === 'draft' && <p class="old">초안이다. 개발 서버에서만 보인다.</p>}
+    </header>
+    <div class="prose"><Content /></div>
+    {p.tags.length > 0 && <p class="tags">{p.tags.map((t) => <a href={`/posts/?q=${encodeURIComponent(t)}`}>{t}</a>)}</p>}
+  </article>
+  </div>
+  <aside class="wrap">
+    <a class="plug" href="/apps/#lantern"><Image src={journey} alt="Lantern의 여정 화면" width={900} /><div><h2>이 블로그를 쓰는 사람이 만든 앱</h2><p>Lantern은 집중과 기록을 메뉴바 한 자리에 모은 macOS 앱이다.</p><p class="lnk">Lantern 보기</p></div></a>
+    <h2>{p.state === 'archive' ? '최근에 쓴 글' : '앞뒤로 걸어온 글'}</h2>
+    <ul class="r">{more.map((m) => <li><a href={m.url}>{m.title}<small>{m.full}</small></a></li>)}</ul>
+  </aside>
+</Base>
+<style>
+  article{max-width:740px;margin-inline:auto;padding:52px 20px 40px}
+  .k{color:var(--dim);font-size:15px}
+  h1{font-size:clamp(32px,4.8vw,52px);margin-top:10px}
+  .lead{font-size:19px;color:var(--dim);margin-top:18px}
+  .old{margin-top:22px;padding:14px 18px;background:var(--card);border-radius:12px;font-size:15px}
+  .tags{display:flex;flex-wrap:wrap;gap:8px;margin-top:48px}
+  .tags a{background:var(--card);border-radius:999px;padding:8px 15px;font-size:15px}
+  .tags a:hover{color:var(--fire)}
+  .prose{margin-top:48px;font-size:17px;line-height:1.85}
+  .prose :global(h1){font-size:clamp(28px,4vw,33px);margin-top:2.2em}
+  .prose :global(h2){font-size:29px}
+  .prose :global(h3){font-size:21px}
+  .prose :global(pre){background:light-dark(#fffdf9,#0f0a07)!important;border-radius:14px;box-shadow:inset 0 0 0 1px var(--line)}
+  .prose :global(:not(pre)>code){background:var(--card)}
+  .prose :global(a){color:var(--fire);text-decoration:underline;text-underline-offset:4px}
+  .prose :global(img[src*='mascot']){width:141px;margin-inline:auto} /* 파일 이름이 mascot 인 그림은 작게 가운데에 놓는다 */
+  .prose :global(img[src*='-center']){margin-inline:auto} /* 파일 이름이 -center 로 끝나는 그림과 바로 아래 설명은 가운데에 놓는다 */
+  .prose :global(img[src*='-small-center']){width:444px} /* 이름에 -small 도 붙이면 화질은 두고 보이는 크기만 줄인다 */
+  .prose :global(p:has(>img[src*='-center'])+p:has(>em:only-child)){text-align:center}
+  /* 링크 카드: [![설명](images/이름-linkcard.jpg) **제목** *주소*](링크) 로 쓴다 */
+  .prose :global(a:has(>img[src*='-linkcard'])){display:block;max-width:520px;margin:32px auto;border-radius:14px;overflow:hidden;background:var(--card);box-shadow:0 0 0 1px var(--line);color:inherit;text-decoration:none;line-height:1.5;padding-bottom:18px}
+  .prose :global(a:has(>img[src*='-linkcard']):hover strong){color:var(--fire)}
+  .prose :global(img[src*='-linkcard']){display:block;width:100%;margin:0 0 16px;border-radius:0}
+  .prose :global(a>img[src*='-linkcard']~:is(strong,em)){display:block;padding-inline:20px}
+  .prose :global(a>img[src*='-linkcard']~em){margin-top:4px;font-style:normal;font-size:15px;color:var(--dim)}
+  .prose :global(blockquote){margin-inline:0;padding:16px 22px;background:var(--card);border-radius:14px}
+  /* 등불 길은 본문 구간 안에서만 따라온다. 본문이 끝나면 함께 올라가 아래 내용과 겹치지 않는다. */
+  .read{position:relative}
+  .track{position:absolute;left:max(2vw,calc(50vw - 520px));top:58px;bottom:40px;width:60px}
+  .rail{position:sticky;top:130px;height:calc(100vh - 260px);max-height:100%}
+  .rail svg{width:100%;height:100%;overflow:visible}
+  .rail path{fill:none;stroke-width:4;stroke-linecap:round}
+  .rail .b{stroke:var(--line)}
+  .rail .f{stroke:var(--glow);stroke-dasharray:1;stroke-dashoffset:1}
+  .rail img{position:absolute;left:0;top:0;width:48px;translate:-50% -50%}
+  @media(max-width:1000px){.track{display:none}}
+  .plug{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center;background:var(--card);border-radius:22px;padding:24px;margin-bottom:56px}
+  .plug img{border-radius:10px}
+  aside h2{font-size:26px}
+  .plug p{margin-top:10px}
+  li a{display:flex;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);font-size:18px}
+  li small{color:var(--dim);flex:none}
+  @media(max-width:700px){.plug{grid-template-columns:1fr;padding:16px}}
+</style>
+<script>
+  // 읽은 만큼 등불이 길을 따라 내려온다.
+  const rail = document.querySelector<HTMLElement>('.rail')!, f = rail.querySelector<SVGPathElement>('.f')!, lamp = rail.querySelector('img')!, art = document.querySelector('article')!;
+  const raw = rail.querySelector<SVGPathElement>('.b')!, len = raw.getTotalLength();
+  const tick = () => {
+    const r = art.getBoundingClientRect(), t = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - innerHeight)));
+    const q = raw.getPointAtLength(len * t);
+    f.style.strokeDashoffset = String(1 - t);
+    lamp.style.left = `${q.x / 60 * 100}%`; lamp.style.top = `${q.y / 600 * 100}%`;
+  };
+  addEventListener('scroll', tick, { passive: true }); addEventListener('resize', tick); tick();
+</script>
