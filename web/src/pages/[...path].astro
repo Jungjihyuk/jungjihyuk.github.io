@@ -2,42 +2,51 @@
 import { render } from 'astro:content';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
+import LangSwitch from '../components/LangSwitch.astro';
 import icon from '../assets/icon-lantern.png';
 import journey from '../assets/hub-journey.png';
-import { getPosts, getArchive } from '../data/posts';
+import { getPosts, getArchive, type Post } from '../data/posts';
 export async function getStaticPaths() {
   const posts = await getPosts();
+  // 영어판이 있는 글은 두 쪽을 만든다.
+  const pages = (p: Post, more: Post[]) => [
+    { params: { path: p.path }, props: { p, more } },
+    ...(p.en ? [{ params: { path: p.en.path }, props: { p, more, lang: 'en' as const } }] : []),
+  ];
   return [
-    ...posts.map((p, i) => ({ params: { path: p.path }, props: { p, more: [posts[i - 1], posts[i + 1]].filter(Boolean) } })),
-    ...(await getArchive()).map((p) => ({ params: { path: p.path }, props: { p, more: posts.slice(0, 2) } })),
+    ...posts.flatMap((p, i) => pages(p, [posts[i - 1], posts[i + 1]].filter(Boolean))),
+    ...(await getArchive()).flatMap((p) => pages(p, posts.slice(0, 2))),
   ];
 }
-const { p, more } = Astro.props;
-const { Content } = await render(p.entry);
+const { p, more, lang = 'ko' } = Astro.props as { p: Post; more: Post[]; lang?: 'ko' | 'en' };
+const en = lang === 'en' ? p.en : undefined; // 영어판을 그릴 때만 있다
+const { Content } = await render(en?.entry ?? p.entry);
+const { title, desc } = en ?? p;
 ---
-<Base title={p.title} description={p.desc || undefined} article>
+<Base title={title} description={desc || undefined} article lang={lang} alternates={p.en ? { ko: p.url, en: p.en.url } : undefined}>
   <div class="read">
   <div class="track" aria-hidden="true"><div class="rail"><svg viewBox="0 0 60 600" preserveAspectRatio="none"><path class="b" d="M30 0C70 60 -10 120 30 200S70 330 30 400S-6 530 30 600"/><path class="f" pathLength="1" d="M30 0C70 60 -10 120 30 200S70 330 30 400S-6 530 30 600"/></svg><Image src={icon} alt="" width={96} /></div></div>
   <article>
     <header>
-      <p class="k">{p.cat} · {p.full} · {p.min}분</p>
-      <h1>{p.title}</h1>
-      <p class="lead">{p.desc}</p>
-      {p.state === 'archive' && <p class="old">{p.year}년에 쓴 글이다. 지금과 다른 내용이 있을 수 있어 글 목록에서는 뺐다.</p>}
-      {p.state === 'draft' && <p class="old">초안이다. 개발 서버에서만 보인다.</p>}
+      <div class="meta"><p class="k">{p.cat} · {p.full} · {p.min}{en ? ' min' : '분'}</p>{p.en && <LangSwitch lang={lang} ko={p.url} en={p.en.url} />}</div>
+      <h1>{title}</h1>
+      <p class="lead">{desc}</p>
+      {p.state === 'archive' && <p class="old">{en ? `Written in ${p.year}. Some of it may be out of date, so it is left out of the post list.` : `${p.year}년에 쓴 글이다. 지금과 다른 내용이 있을 수 있어 글 목록에서는 뺐다.`}</p>}
+      {(en ? en.draft : p.state === 'draft') && <p class="old">{en ? '영어판 초안이다.' : '초안이다.'} 개발 서버에서만 보인다.</p>}
     </header>
     <div class="prose"><Content /></div>
     {p.tags.length > 0 && <p class="tags">{p.tags.map((t) => <a href={`/posts/?q=${encodeURIComponent(t)}`}>{t}</a>)}</p>}
   </article>
   </div>
   <aside class="wrap">
-    <a class="plug" href="/apps/#lantern"><Image src={journey} alt="Lantern의 여정 화면" width={900} /><div><h2>이 블로그를 쓰는 사람이 만든 앱</h2><p>Lantern은 집중과 기록을 메뉴바 한 자리에 모은 macOS 앱이다.</p><p class="lnk">Lantern 보기</p></div></a>
-    <h2>{p.state === 'archive' ? '최근에 쓴 글' : '앞뒤로 걸어온 글'}</h2>
-    <ul class="r">{more.map((m) => <li><a href={m.url}>{m.title}<small>{m.full}</small></a></li>)}</ul>
+    <a class="plug" href="/apps/#lantern"><Image src={journey} alt="Lantern의 여정 화면" width={900} /><div><h2>{en ? 'An app by the author of this blog' : '이 블로그를 쓰는 사람이 만든 앱'}</h2><p>{en ? 'Lantern is a macOS app that brings focus and note-keeping together in the menu bar.' : 'Lantern은 집중과 기록을 메뉴바 한 자리에 모은 macOS 앱이다.'}</p><p class="lnk">{en ? 'See Lantern' : 'Lantern 보기'}</p></div></a>
+    <h2>{en ? 'More posts' : p.state === 'archive' ? '최근에 쓴 글' : '앞뒤로 걸어온 글'}</h2>
+    <ul class="r">{more.map((m) => <li><a href={en && m.en ? m.en.url : m.url}>{en && m.en ? m.en.title : m.title}<small>{m.full}</small></a></li>)}</ul>
   </aside>
 </Base>
 <style>
   article{max-width:740px;margin-inline:auto;padding:52px 20px 40px}
+  .meta{display:flex;align-items:center;justify-content:space-between;gap:16px}
   .k{color:var(--dim);font-size:15px}
   h1{font-size:clamp(32px,4.8vw,52px);margin-top:10px}
   .lead{font-size:19px;color:var(--dim);margin-top:18px}

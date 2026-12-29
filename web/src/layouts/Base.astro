@@ -28,6 +28,16 @@ const here = (p: string) => (Astro.url.pathname.startsWith(p) ? 'page' : undefin
     {hidden && <meta name="robots" content="noindex" />}
     <link rel="canonical" href={url} />
     {Object.entries(alternates).map(([l, path]) => <link rel="alternate" hreflang={l} href={new URL(path, Astro.site)} />)}
+    {lang === 'ko' && alternates.en && <script is:inline define:vars={{ en: alternates.en }}>
+      // 영어판이 있는 한국어 페이지에 영어권에서 들어오면 영어판으로 보낸다. 버튼으로 고른 언어가 먼저다.
+      // 나라는 시간대로 짐작한다. 한국에서 영어로 된 기기를 쓰는 사람은 한국어로 본다. 검색 로봇은 보내지 않는다.
+      try {
+        const first = navigator.languages.map((l) => l.slice(0, 2)).find((l) => l === 'ko' || l === 'en');
+        const inKorea = Intl.DateTimeFormat().resolvedOptions().timeZone === 'Asia/Seoul';
+        const lang = localStorage.getItem('lang') ?? (first === 'en' && !inKorea ? 'en' : 'ko');
+        if (lang === 'en' && !/bot|crawl|spider|slurp|yeti|lighthouse/i.test(navigator.userAgent)) location.replace(en + location.search);
+      } catch {}
+    </script>}
     <link rel="icon" type="image/png" href={favicon.src} />
     <link rel="alternate" type="application/rss+xml" title={site.title} href="/feed.xml" />
     <meta property="og:site_name" content={site.title} />
