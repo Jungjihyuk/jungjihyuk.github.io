@@ -1,6 +1,7 @@
 ---
 title: Django
 date: 2019-03-25
+writing: human
 draft: true
 description: Two scoops of Django 책 정리 및 구글링 정보
 categories:

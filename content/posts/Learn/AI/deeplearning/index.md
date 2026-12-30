@@ -1,6 +1,7 @@
 ---
 title: 밑바닥부터 시작하는 딥러닝
 date: 2019-11-03
+writing: human
 draft: false
 description: '''Deep Learning from Scratch - 밑바닥부터 시작하는 딥러닝 -''책 정리하기'
 categories:

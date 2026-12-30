@@ -1,6 +1,7 @@
 ---
 title: 영문법 정리
 date: 2018-11-04
+writing: human
 draft: true
 description: ' ''나도 영문법 잘하고 싶다'' 책 정리'
 categories:

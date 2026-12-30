@@ -1,6 +1,7 @@
 ---
 title: Java 문법
 date: 2019-11-10
+writing: human
 draft: true
 description: Java 헷갈리는 문법, 필요한 문법 공부 정리하기
 categories:

@@ -1,6 +1,7 @@
 ---
 title: Stack (Data Structure)
 date: 2022-02-04
+writing: human
 draft: false
 description: About stack
 categories:

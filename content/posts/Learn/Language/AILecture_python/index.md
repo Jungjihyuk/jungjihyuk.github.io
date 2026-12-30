@@ -1,6 +1,7 @@
 ---
 title: AI 이노베이션 스퀘어 수업(기본반) - python
 date: 2019-04-29
+writing: human
 draft: false
 description: AI 이노베이선 스퀘어에서 배운 AI 공부 정리
 categories:

@@ -1,6 +1,7 @@
 ---
 title: Flask
 date: 2019-05-18
+writing: human
 draft: true
 description: Flask로 파이썬 웹 프로그래밍하기 & 선박사님 멘토링 공부내용 정리
 categories:

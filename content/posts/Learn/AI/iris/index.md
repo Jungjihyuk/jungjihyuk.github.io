@@ -1,6 +1,7 @@
 ---
 title: Iris Data로 전처리부터 기계학습, 딥러닝까지
 date: 2019-09-11
+writing: human
 draft: false
 description: 나만의 전처리 방식과 여러가지 알고리즘 비교 분석
 categories:

@@ -1,6 +1,7 @@
 ---
 title: Bootstrap4
 date: 2019-08-07
+writing: human
 draft: true
 description: 부트스트랩 활용하기
 categories:

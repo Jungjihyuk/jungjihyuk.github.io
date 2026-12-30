@@ -1,6 +1,7 @@
 ---
 title: Helper Function for Clean code (Python)
 date: 2020-02-04
+writing: human
 draft: false
 description: 파이썬 코딩의 기술 책 Better way 4 정리
 categories:

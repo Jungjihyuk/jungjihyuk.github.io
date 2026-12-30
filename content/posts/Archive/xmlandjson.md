@@ -1,6 +1,7 @@
 ---
 title: XML & JSON
 date: 2019-07-10
+writing: human
 draft: true
 description: XML과 JSON에 대한 이해 그리고 오픈 api 불러오기
 categories:

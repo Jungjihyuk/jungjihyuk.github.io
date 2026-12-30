@@ -1,6 +1,7 @@
 ---
 title: 백준 알고리즘 문제 풀이
 date: 2019-01-13
+writing: human
 draft: false
 description: 알고리즘 풀이 with python
 categories:

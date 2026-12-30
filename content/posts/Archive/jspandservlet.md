@@ -1,6 +1,7 @@
 ---
 title: Jsp & Servlet
 date: 2018-07-28
+writing: human
 draft: true
 description: JSP & Servlet 한눈에 보기. <br> '최범균의 JSP 2.3 웹 프로그래밍'책 정리
 categories:

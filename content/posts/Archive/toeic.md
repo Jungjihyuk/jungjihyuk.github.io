@@ -1,6 +1,7 @@
 ---
 title: Each part summary of TOEIC
 date: 2019-04-17
+writing: human
 draft: true
 description: 산타토익으로 공부하고 파트별 공부 정리하기
 categories:

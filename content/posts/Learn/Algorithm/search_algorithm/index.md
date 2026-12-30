@@ -1,6 +1,7 @@
 ---
 title: DFS/BFS (탐색 알고리즘)
 date: 2022-02-09
+writing: human
 draft: false
 description: About search algorithm
 categories:
