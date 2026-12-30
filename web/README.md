@@ -15,6 +15,8 @@ description: 목록에 보일 한 줄
 categories: [Agent]
 tags: [mcp]
 topic: agent
+level: 3
+writing: human
 image: images/cover.png
 slug: mcp-tool-calling
 ---
@@ -23,6 +25,11 @@ slug: mcp-tool-calling
 - 글 종류별 틀은 공개하지 않는 개인 노트(Obsidian)에 있다.
 - 주소는 `/posts/<slug>/` 가 된다.
 - `topic` 은 지식 지도의 주제다. `src/data/topics.json` 의 id 가운데 고른다. 비우면 "기타"로 간다.
+- `level` 은 지식 지도에 보일 이해 수준(1~4)이다. 비우면 단계 없이 나온다.
+- `writing` 은 글을 쓴 방법이다. 비우면 표시하지 않는다. 영어판이 다르면 `en.md` 에 따로 적는다.
+  - `human`: 문장을 모두 직접 썼다. 자료 조사에 AI를 쓴 것은 괜찮다.
+  - `assisted`: 문장은 직접 썼고, 오타나 구조, 교정에 AI의 도움을 받았다.
+  - `generated`: 문장을 대부분 AI가 썼고, 나는 검토하고 조금 고쳤다.
 - `image` 는 글 목록에 보일 대표 이미지다. 글 폴더의 `images/` 에 두고 경로를 적는다. 비우면 기본 그림이 나온다.
 - `draft: true` 인 글은 개발 서버에서만 보인다. 올릴 때 `false` 로 바꾼다.
 
@@ -32,6 +39,7 @@ slug: mcp-tool-calling
 | --- | --- |
 | 앱 소개, 앞으로 쓸 글, 걸어온 길의 사건 | `src/data/site.ts` |
 | 지식 지도의 주제 이름, 소개, 읽을 노트 폴더 | `src/data/topics.json` |
+| 지식 지도의 이해 수준 | Obsidian 노트의 속성이나 글 머리의 `level: 1`~`4`. 단계 이름과 색은 `src/data/levels.ts` |
 | 글의 영어판 | 글과 같은 폴더에 `en.md`, `Archive` 의 글은 `<이름>.en.md` (`title`, `description`, `draft`). 있으면 글에 KO/EN 버튼이 생긴다 |
 | 소개 페이지 | 한국어 `../content/about/index.md`, 영어 `../content/about/en.md` |
 | 색, 머리말, 꼬리말 | `src/layouts/Base.astro` |
@@ -45,7 +53,8 @@ slug: mcp-tool-calling
 ```bash
 npm run dev      # 미리 보기 (http://localhost:4321)
 npm run build    # dist/ 에 완성본 만들기
-npm run map      # Obsidian 노트에서 지식 지도 다시 만들기 (노트는 읽기만 하고, 제목과 연결만 담는다)
+npm run map      # Obsidian 노트에서 지식 지도 다시 만들기 (노트는 읽기만 하고, 제목, 연결, 이해 수준만 담는다)
+                 # 있던 노트는 제자리에 둔다. 배치를 처음부터 다시 하려면 npm run map -- --fresh
 ```
 
 ## 배포

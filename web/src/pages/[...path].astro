@@ -3,18 +3,20 @@ import { render } from 'astro:content';
 import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import LangSwitch from '../components/LangSwitch.astro';
+import Writing from '../components/Writing.astro';
+import Cover from '../components/Cover.astro';
 import icon from '../assets/icon-lantern.png';
-import journey from '../assets/hub-journey.png';
-import { getPosts, getArchive, type Post } from '../data/posts';
+import { getArchive, type Post } from '../data/posts';
+import { getMap } from '../data/map';
 export async function getStaticPaths() {
-  const posts = await getPosts();
+  const { posts, related } = await getMap();
   // 영어판이 있는 글은 두 쪽을 만든다.
   const pages = (p: Post, more: Post[]) => [
     { params: { path: p.path }, props: { p, more } },
     ...(p.en ? [{ params: { path: p.en.path }, props: { p, more, lang: 'en' as const } }] : []),
   ];
   return [
-    ...posts.flatMap((p, i) => pages(p, [posts[i - 1], posts[i + 1]].filter(Boolean))),
+    ...posts.flatMap((p) => pages(p, related(p))),
     ...(await getArchive()).flatMap((p) => pages(p, posts.slice(0, 2))),
   ];
 }
@@ -22,13 +24,14 @@ const { p, more, lang = 'ko' } = Astro.props as { p: Post; more: Post[]; lang?: 
 const en = lang === 'en' ? p.en : undefined; // 영어판을 그릴 때만 있다
 const { Content } = await render(en?.entry ?? p.entry);
 const { title, desc } = en ?? p;
+const writing = en?.entry.data.writing ?? p.entry.data.writing; // 영어판에 따로 적지 않으면 한국어 글을 따른다
 ---
 <Base title={title} description={desc || undefined} article lang={lang} alternates={p.en ? { ko: p.url, en: p.en.url } : undefined}>
   <div class="read">
   <div class="track" aria-hidden="true"><div class="rail"><svg viewBox="0 0 60 600" preserveAspectRatio="none"><path class="b" d="M30 0C70 60 -10 120 30 200S70 330 30 400S-6 530 30 600"/><path class="f" pathLength="1" d="M30 0C70 60 -10 120 30 200S70 330 30 400S-6 530 30 600"/></svg><Image src={icon} alt="" width={96} /></div></div>
   <article>
     <header>
-      <div class="meta"><p class="k">{p.cat} · {p.full} · {p.min}{en ? ' min' : '분'}</p>{p.en && <LangSwitch lang={lang} ko={p.url} en={p.en.url} />}</div>
+      <div class="meta"><p class="k">{p.cat} · {p.full} · {p.min}{en ? ' min' : '분'}</p>{writing && <Writing kind={writing} {lang} />}{p.en && <div class="lang"><LangSwitch lang={lang} ko={p.url} en={p.en.url} /></div>}</div>
       <h1>{title}</h1>
       <p class="lead">{desc}</p>
       {p.state === 'archive' && <p class="old">{en ? `Written in ${p.year}. Some of it may be out of date, so it is left out of the post list.` : `${p.year}년에 쓴 글이다. 지금과 다른 내용이 있을 수 있어 글 목록에서는 뺐다.`}</p>}
@@ -38,15 +41,16 @@ const { title, desc } = en ?? p;
     {p.tags.length > 0 && <p class="tags">{p.tags.map((t) => <a href={`/posts/?q=${encodeURIComponent(t)}`}>{t}</a>)}</p>}
   </article>
   </div>
-  <aside class="wrap">
-    <a class="plug" href="/apps/#lantern"><Image src={journey} alt="Lantern의 여정 화면" width={900} /><div><h2>{en ? 'An app by the author of this blog' : '이 블로그를 쓰는 사람이 만든 앱'}</h2><p>{en ? 'Lantern is a macOS app that brings focus and note-keeping together in the menu bar.' : 'Lantern은 집중과 기록을 메뉴바 한 자리에 모은 macOS 앱이다.'}</p><p class="lnk">{en ? 'See Lantern' : 'Lantern 보기'}</p></div></a>
-    <h2>{en ? 'More posts' : p.state === 'archive' ? '최근에 쓴 글' : '앞뒤로 걸어온 글'}</h2>
-    <ul class="r">{more.map((m) => <li><a href={en && m.en ? m.en.url : m.url}>{en && m.en ? m.en.title : m.title}<small>{m.full}</small></a></li>)}</ul>
-  </aside>
+  {more.length > 0 && <aside>
+    <h2>{p.state === 'archive' ? (en ? 'Recent posts' : '최근에 쓴 글') : en ? 'Related posts' : '관련 글'}</h2>
+    <ul class="r cards">{more.map((m) => <li><a href={en && m.en ? m.en.url : m.url}><div class="pic"><Cover post={m} /></div><div class="tx"><h3>{en && m.en ? m.en.title : m.title}</h3><small>{m.full}</small></div></a></li>)}</ul>
+  </aside>}
 </Base>
 <style>
   article{max-width:740px;margin-inline:auto;padding:52px 20px 40px}
-  .meta{display:flex;align-items:center;justify-content:space-between;gap:16px}
+  .meta{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+  .lang{margin-left:auto}
+  @media(max-width:600px){.meta:has(.lang) .k{flex:1 1 calc(100% - 130px);min-width:0}.lang{order:1}.meta :global(.writing){order:2}} /* 폰에서는 뱃지를 다음 줄에 놓는다 */
   .k{color:var(--dim);font-size:15px}
   h1{font-size:clamp(32px,4.8vw,52px);margin-top:10px}
   .lead{font-size:19px;color:var(--dim);margin-top:18px}
@@ -82,13 +86,25 @@ const { title, desc } = en ?? p;
   .rail .f{stroke:var(--glow);stroke-dasharray:1;stroke-dashoffset:1}
   .rail img{position:absolute;left:0;top:0;width:48px;translate:-50% -50%}
   @media(max-width:1000px){.track{display:none}}
-  .plug{display:grid;grid-template-columns:1fr 1fr;gap:32px;align-items:center;background:var(--card);border-radius:22px;padding:24px;margin-bottom:56px}
-  .plug img{border-radius:10px}
+  aside{max-width:740px;margin-inline:auto;padding:24px 20px 0}
   aside h2{font-size:26px}
-  .plug p{margin-top:10px}
-  li a{display:flex;justify-content:space-between;gap:16px;padding:16px 0;border-bottom:1px solid var(--line);font-size:18px}
-  li small{color:var(--dim);flex:none}
-  @media(max-width:700px){.plug{grid-template-columns:1fr;padding:16px}}
+  /* 관련 글은 수만큼 칸을 나눈다. 하나뿐이면 가로로 길게 놓는다. */
+  .cards{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:18px;margin-top:20px}
+  .cards a{display:block;height:100%;background:var(--card);border-radius:18px;overflow:hidden}
+  .pic{aspect-ratio:16/9;overflow:hidden}
+  .tx{padding:14px 16px 18px}
+  .cards h3{font-size:17px;line-height:1.45;margin:0}
+  .cards a:hover h3{color:var(--fire)}
+  .cards small{display:block;margin-top:6px;color:var(--dim);font-size:14px}
+  .cards li:only-child a{display:grid;grid-template-columns:1fr 1fr;align-items:center}
+  @media(max-width:600px){
+    .cards{grid-auto-flow:row;gap:12px}
+    .cards a,.cards li:only-child a{display:grid;grid-template-columns:124px minmax(0,1fr);align-items:center}
+    .pic{aspect-ratio:auto;height:100%;min-height:84px;position:relative}
+    .pic :global(.cover){position:absolute;inset:0}
+    .tx{padding:12px 16px}
+    .cards h3{font-size:16px}
+  }
 </style>
 <script>
   // 읽은 만큼 등불이 길을 따라 내려온다.

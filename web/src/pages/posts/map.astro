@@ -1,6 +1,7 @@
 ---
 import Base from '../../layouts/Base.astro';
 import Graph from '../../components/Graph.astro';
+import Levels from '../../components/Levels.astro';
 import Stars from '../../components/Stars.astro';
 import Cover from '../../components/Cover.astro';
 import { getMap } from '../../data/map';
@@ -15,13 +16,14 @@ const box = (id: string, ratio: number) => {
 <Base title="지식 지도" description="점등인이 공부한 주제와 글, 노트가 어떻게 이어지는지 보여 주는 지도.">
   <div class="head">
     <h1>지식 지도</h1>
-    <p>켜진 등은 글 {count.posts}편, 꺼진 등은 아직 노트에만 있는 {count.notes}개다.</p>
+    <p>글 {count.posts}편과 노트 {count.notes}개를 이었다.{nodes.some((n) => n.level) && ' 잘 아는 것일수록 밝다.'}</p>
     <nav aria-label="보기"><a href="/posts/">글 {count.posts}</a><a href="/posts/map/" aria-current="page">지식 지도</a></nav>
   </div>
   <div class="stage" id="map"><Graph nodes={nodes} links={links} topics={topics} />
     <div class="find"><label for="mq">등 찾기</label><input id="mq" type="search" placeholder="글이나 노트 이름" autocomplete="off" /><output for="mq"></output></div>
     {topics.map((t) => <a class="jump" data-for={t.id} href={`#${t.id}`} hidden>{t.name} 자세히 보기 ↓</a>)}
   </div>
+  <Levels nodes={nodes} />
   <div class="wrap">
     <nav class="toc" aria-label="주제 목차">
       <ol class="r">{[...lit, ...soon].map((t) => <li class:list={{ on: t.list.length }}><a href={`#${t.id}`}>{t.name}<small>{t.list.length ? `글 ${t.list.length}` : `노트 ${t.notes}`}</small></a></li>)}</ol>

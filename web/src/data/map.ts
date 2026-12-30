@@ -2,7 +2,7 @@ import { getPosts, type Post } from './posts';
 import graph from './graph.json';
 import topicList from './topics.json';
 
-export type Node = { kind: string; name: string; topic: string; x: number; y: number; title: string; desc?: string; url?: string };
+export type Node = { kind: string; name: string; topic: string; x: number; y: number; title: string; level?: number; desc?: string; url?: string };
 
 /** 글의 주제. 새 글은 글 머리의 topic, 옛 글은 topics.json 의 posts 를 따른다. */
 const topicOf = (p: Post) => {
@@ -13,7 +13,7 @@ const topicOf = (p: Post) => {
 export async function getMap() {
   const posts = await getPosts();
   const byId = new Map(posts.map((p) => [p.id, p]));
-  const asNode = (p: Post, topic: string, x: number, y: number): Node => ({ kind: 'post', name: p.id, topic, x, y, title: p.title, desc: p.desc, url: p.url });
+  const asNode = (p: Post, topic: string, x: number, y: number): Node => ({ kind: 'post', name: p.id, topic, x, y, title: p.title, level: p.entry.data.level ?? undefined, desc: p.desc, url: p.url });
 
   // 글도 노트도 없는 주제는 첫 글을 올릴 때까지 숨긴다.
   const used = new Set([...posts.map(topicOf), ...graph.nodes.filter((n) => n.kind === 'note').map((n) => n.topic)]);
@@ -52,9 +52,22 @@ export async function getMap() {
       next: Object.entries(cross).sort((a, b) => b[1] - a[1]).map(([id]) => ({ id, name: topicList.find((x) => x.id === id)!.name })),
     };
   });
+  /** 지도에서 이어진 글. 같은 노트로 이어진 글이 먼저, 그다음은 같은 주제의 글이다. 둘 다 없으면 가장 많이 이어진 주제에서 고른다. */
+  const near = (i: number) => links.flatMap(([a, b]) => (a === i ? [b] : b === i ? [a] : []));
+  const notesOf = (p: Post) => near(nodes.findIndex((n) => n.kind === 'post' && n.name === p.id)).filter((i) => nodes[i].kind === 'note');
+  const related = (p: Post, max = 3) => {
+    const topic = topics.find((t) => t.id === topicOf(p));
+    if (!topic) return [];
+    const mine = notesOf(p), order = topic.list.indexOf(p);
+    const score = (q: Post) => notesOf(q).filter((i) => mine.includes(i)).length * 100 + (topicOf(q) === topic.id ? 50 : 0)
+      + q.tags.filter((t) => p.tags.includes(t)).length * 5 - (topicOf(q) === topic.id ? Math.abs(topic.list.indexOf(q) - order) / 100 : 0);
+    const linked = posts.filter((q) => q !== p && (topicOf(q) === topic.id || notesOf(q).some((i) => mine.includes(i))));
+    const pool = linked.length ? linked : (topic.next.map((n) => listOf(n.id)).find((l) => l.length) ?? []);
+    return [...pool].sort((a, b) => score(b) - score(a)).slice(0, max);
+  };
   const etc = { id: 'etc', name: '기타', line: '아직 주제를 정하지 않은 글이다.', list: listOf('etc'), notes: 0, next: [] };
   return {
-    posts, nodes, links, topics,
+    posts, nodes, links, topics, related,
     /** 글이 있는 주제. 글 페이지의 목차에 쓴다. */
     withPosts: [...topics, etc].filter((t) => t.list.length),
     topicOf: (p: Post) => [...topics, etc].find((t) => t.id === topicOf(p))!,

@@ -1,0 +1,20 @@
+---
+// 글을 어떻게 썼는지 알리는 뱃지. 사람이 쓴 글일수록 색이 진하다. 값은 글 머리의 writing 이다.
+interface Props { kind: 'human' | 'assisted' | 'generated'; lang?: 'ko' | 'en' }
+const { kind, lang = 'ko' } = Astro.props;
+const NAME = {
+  human: { ko: '사람이 직접 작성함', en: 'Human Crafted' },
+  assisted: { ko: 'AI 도움을 받음', en: 'AI Assisted' },
+  generated: { ko: 'AI가 작성함', en: 'AI Generated' },
+};
+const pen = 'M3 13l.8-3.2L10.6 3l2.4 2.4-6.8 6.8L3 13zM9.2 4.4l2.4 2.4', star = 'M8 2.2l1.5 4.3L13.8 8l-4.3 1.5L8 13.8 6.5 9.5 2.2 8l4.3-1.5L8 2.2z';
+---
+<span class:list={['writing', kind]}><svg viewBox={kind === 'assisted' ? '0 0 24 16' : '0 0 16 16'} aria-hidden="true">{kind !== 'generated' && <path d={pen} />}{kind !== 'human' && <path d={star} transform={kind === 'assisted' ? 'translate(13.5 2.6) scale(.66)' : undefined} class="star" />}</svg>{NAME[kind][lang]}</span>
+<style>
+  .writing{display:inline-flex;align-items:center;gap:6px;height:28px;padding:0 12px 0 9px;border-radius:999px;font-size:14px;font-weight:600;white-space:nowrap;background:var(--card)}
+  svg{height:15px;fill:none;stroke:var(--fire);stroke-width:1.4;stroke-linejoin:round}
+  .star{fill:var(--fire)}
+  .human{background:var(--fire);color:light-dark(#fff,#24130a)}
+  .human svg{stroke:currentColor}
+  .generated{background:none;box-shadow:inset 0 0 0 1.5px var(--line)}
+</style>
