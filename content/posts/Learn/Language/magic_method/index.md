@@ -1,6 +1,7 @@
 ---
 title: Magic method
 date: 2022-01-17
+writing: human
 draft: false
 description: Detail explanation about magic method
 categories:

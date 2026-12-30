@@ -1,6 +1,7 @@
 ---
 title: Object Model
 date: 2019-07-13
+writing: human
 draft: false
 description: object model로 웹 브라우저 이해하기
 categories:

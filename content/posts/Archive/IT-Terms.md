@@ -1,6 +1,7 @@
 ---
 title: IT 용어 정리
 date: 2019-03-16
+writing: human
 draft: true
 description: 정보처리기사 실기 및 알아두면 좋은 용어들
 categories:

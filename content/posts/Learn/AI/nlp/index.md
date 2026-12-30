@@ -1,6 +1,7 @@
 ---
 title: NLP(자연어 처리)
 date: 2019-07-20
+writing: human
 draft: false
 description: 은근 재미있는 자연어 처리를 공부해보자
 categories:

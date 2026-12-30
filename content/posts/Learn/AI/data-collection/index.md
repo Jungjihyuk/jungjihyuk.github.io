@@ -1,6 +1,7 @@
 ---
 title: Data Collection
 date: 2019-07-15
+writing: human
 draft: false
 description: Data mining, crawling, scraping
 categories:

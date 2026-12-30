@@ -1,6 +1,7 @@
 ---
 title: 알고리즘
 date: 2019-04-04
+writing: human
 draft: false
 description: 알고리즘 정리
 categories:

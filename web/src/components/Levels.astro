@@ -1,0 +1,32 @@
+---
+// 지도 아래의 범례. 누르면 그 단계만 밝아진다. 수준을 적은 글과 노트가 하나도 없으면 나오지 않는다.
+import { LEVELS, LEVEL_COLOR, LEVEL_SIZE, LEVEL_GLOW } from '../data/levels';
+interface Props { nodes: any[] }
+const { nodes } = Astro.props;
+const count = LEVELS.map((_, i) => nodes.filter((n) => n.level === i + 1).length);
+---
+{count.some(Boolean) && <div class="levels" role="group" aria-label="이해 수준으로 골라 보기">
+  {LEVELS.map(([ko, en, d], i) => <button type="button" data-level={i + 1} aria-pressed="false">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><defs><radialGradient id={`lv${i}`}><stop stop-color={`rgb(${LEVEL_GLOW[i + 1]})`} stop-opacity=".7" /><stop offset="1" stop-color={`rgb(${LEVEL_GLOW[i + 1]})`} stop-opacity="0" /></radialGradient></defs><circle cx="24" cy="24" r={[9, 14, 19, 24][i]} fill={`url(#lv${i})`} /><circle cx="24" cy="24" r={LEVEL_SIZE[i + 1]} fill={LEVEL_COLOR[i + 1]} /></svg>
+    <span><b>{ko}</b> <i>{en}</i><small>{d}</small></span><em>{count[i]}</em></button>)}
+</div>}
+<style>
+  .levels{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;background:#160d08;color:#f8ebdb;padding:10px max(8px,calc(var(--g) - 8px)) 14px}
+  button{display:flex;align-items:center;gap:8px;border:0;border-radius:14px;background:none;color:inherit;font:inherit;text-align:left;padding:8px 12px 8px 4px;cursor:pointer}
+  button:hover{background:#2a1b11}
+  button[aria-pressed=true]{background:#3a2617;box-shadow:inset 0 0 0 1.5px #ff9d42}
+  svg{width:48px;height:48px;flex:none}
+  span{flex:1;line-height:1.4}
+  i{font-style:normal;color:#d6b797;font-size:14px}
+  small{display:block;color:#d6b797;font-size:13px;margin-top:2px}
+  em{font-style:normal;font-weight:600;color:#ffb45e}
+  @media(max-width:1150px){small{display:none}.levels{grid-template-columns:repeat(4,minmax(0,1fr))}i{display:block}}
+  @media(max-width:760px){.levels{grid-template-columns:1fr 1fr}svg{width:40px;height:40px}}
+</style>
+<script>
+  const map = document.querySelector('know-graph') as any, all = [...document.querySelectorAll<HTMLElement>('.levels button')];
+  const mark = (l: number) => all.forEach((b) => b.setAttribute('aria-pressed', String(+b.dataset.level! === l)));
+  all.forEach((b) => b.addEventListener('click', () => { const l = b.getAttribute('aria-pressed') === 'true' ? 0 : +b.dataset.level!; map.showLevel(l); mark(l); }));
+  // 주제를 고르거나 "전체"를 누르면 단계 고르기는 풀린다.
+  map?.addEventListener('topic', () => mark(0));
+</script>

@@ -1,6 +1,7 @@
 ---
 title: Deque (Data Structure)
 date: 2022-02-09
+writing: human
 draft: false
 description: About Deque
 categories:

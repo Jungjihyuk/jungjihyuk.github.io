@@ -1,6 +1,7 @@
 ---
 title: CodeSignal Arcade 문제 풀이2
 date: 2020-01-07
+writing: human
 draft: true
 description: Python, Database, 문제해결 프로그래밍
 categories:

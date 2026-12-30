@@ -1,6 +1,7 @@
 ---
 title: Yield와 send 함수를 알아보자 (Python)
 date: 2020-02-03
+writing: human
 draft: false
 description: generator yield와 send함수
 categories:

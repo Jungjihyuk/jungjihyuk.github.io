@@ -1,6 +1,7 @@
 ---
 title: Interview Practice(Codesignal)
 date: 2022-01-12
+writing: human
 draft: true
 description: Practice for coding test(python)
 categories:

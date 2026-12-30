@@ -1,6 +1,7 @@
 ---
 title: Tensorflow를 활용한 신경망 구현하기
 date: 2019-10-06
+writing: human
 draft: false
 description: 기본적인 것부터 딥러닝 살펴보기
 categories:

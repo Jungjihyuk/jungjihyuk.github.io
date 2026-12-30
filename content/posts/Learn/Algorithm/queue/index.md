@@ -1,6 +1,7 @@
 ---
 title: Queue (Data Structure)
 date: 2022-02-05
+writing: human
 draft: false
 description: About Queue
 categories:

@@ -1,6 +1,7 @@
 ---
 title: git 명령어 정리
 date: 2019-03-12
+writing: human
 draft: false
 description: learngitbranching.js.org 사이트 정리
 categories:

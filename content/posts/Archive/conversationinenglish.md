@@ -1,6 +1,7 @@
 ---
 title: Conversation in English
 date: 2019-04-09
+writing: human
 draft: true
 description: 일상에서 대화하는 문장 영어로 번역하기
 categories:

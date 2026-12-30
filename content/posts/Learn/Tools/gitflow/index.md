@@ -1,6 +1,7 @@
 ---
 title: Git-Flow
 date: 2019-03-14
+writing: human
 draft: false
 description: Git을 이용한 협업 구조
 categories:
