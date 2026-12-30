@@ -1,13 +1,15 @@
+import fs from 'node:fs';
 import { defineConfig } from 'astro/config';
 
-// 글 페이지 시안. 개발 서버에서만 /drafts/ 로 열리고 빌드에는 들어가지 않는다.
+// 화면 시안. 이 컴퓨터의 drafts/ 에 있을 때만, 개발 서버에서만 열린다. look-1.astro 는 /drafts/look/1/ 이 된다.
+const dir = new URL('./drafts/', import.meta.url);
 const drafts = {
   name: 'drafts',
   hooks: {
     'astro:config:setup': ({ command, injectRoute }) => {
-      if (command !== 'dev') return;
-      for (const [pattern, file] of [['/drafts/1', '1'], ['/drafts/2', '2'], ['/drafts/2/map', '2-map'], ['/drafts/3', '3'], ['/drafts/4', '4'], ['/drafts/4/map', '4-map']])
-        injectRoute({ pattern, entrypoint: `./drafts/${file}.astro` });
+      if (command !== 'dev' || !fs.existsSync(dir)) return;
+      for (const f of fs.readdirSync(dir).filter((f) => /^[a-z0-9-]+\.astro$/.test(f)))
+        injectRoute({ pattern: `/drafts/${f.slice(0, -6).replace('-', '/')}`, entrypoint: `./drafts/${f}` });
     },
   },
 };
